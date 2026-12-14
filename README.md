@@ -1,5 +1,7 @@
 # Bridle
 
+<img src="docs/logo.png" width="132" align="right" alt="Bridle logo" />
+
 **Your agent can pay. It can't spend you dry.**
 
 Bridle is a spend-policy vault for AI agents on Stellar. The owner funds it and sets the reins
