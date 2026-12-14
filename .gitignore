@@ -1,0 +1,16 @@
+# Rust build output
+target/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# throwaway testnet keys — never commit
+.bridle/
+
+# editor / OS noise
+.DS_Store
+*.swp
+
+# local build environment helper
+scripts/env.sh

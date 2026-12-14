@@ -1,0 +1,28 @@
+[workspace]
+members = ["contracts/bridle"]
+resolver = "2"
+
+[profile.dev]
+# This workspace builds on a 4 GB machine; debug info for the host-side test
+# build pushes rustc over the limit.
+debug = 0
+incremental = true
+
+# Host-side test runs are memory hungry; this profile keeps rustc under the
+# 2 GB per-process limit this machine has while still optimising enough that
+# the test binary links quickly.
+[profile.release-test]
+inherits = "release"
+lto = false
+codegen-units = 16
+opt-level = 1
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true

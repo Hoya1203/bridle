@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bridle — spend policy vault</title>
+<style>
+  :root {
+    --ink: #101312;
+    --paper: #f4f1ea;
+    --muted: #6f6f66;
+    --rule: #d9d4c7;
+    --gold: #8a6d1f;
+    --good: #1f6b46;
+    --bad: #a3341f;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif;
+  }
+  main { max-width: 1080px; margin: 0 auto; padding: 48px 24px 96px; }
+  header { border-bottom: 1px solid var(--rule); padding-bottom: 20px; margin-bottom: 28px; }
+  h1 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 6px; }
+  h1 span { color: var(--gold); }
+  .tagline { color: var(--muted); margin: 0; }
+  .controls {
+    display: grid; grid-template-columns: 2fr 1.1fr 1.4fr 0.6fr auto; gap: 10px;
+    align-items: end; margin-bottom: 28px;
+  }
+  label { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  input, select, button {
+    font: inherit; color: inherit; background: #fffdf8; border: 1px solid var(--rule);
+    border-radius: 3px; padding: 8px 10px; width: 100%;
+  }
+  input.mono { font-family: var(--mono); font-size: 12px; }
+  button { background: var(--ink); color: var(--paper); border-color: var(--ink); cursor: pointer; white-space: nowrap; }
+  button:hover { background: #23282a; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin-bottom: 28px; }
+  .stat { background: var(--paper); padding: 14px 16px; }
+  .stat dt { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
+  .stat dd { margin: 0; font-family: var(--mono); font-size: 17px; }
+  .verdict { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; border-left: 3px solid var(--rule); padding: 10px 0 10px 14px; margin-bottom: 26px; }
+  .verdict.ok { border-color: var(--good); }
+  .verdict.bad { border-color: var(--bad); }
+  .verdict strong { font-size: 15px; }
+  .verdict.ok strong { color: var(--good); }
+  .verdict.bad strong { color: var(--bad); }
+  .verdict span { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--rule); padding: 8px 6px; font-weight: 600; }
+  td { border-bottom: 1px solid #e7e2d6; padding: 8px 6px; vertical-align: top; }
+  td.mono, .mono { font-family: var(--mono); font-size: 12px; }
+  td.num { text-align: right; font-family: var(--mono); }
+  .forged td { color: var(--bad); text-decoration: line-through; text-decoration-color: rgba(163,52,31,0.4); }
+  .tools { display: flex; gap: 10px; flex-wrap: wrap; margin: 22px 0 26px; }
+  .tools button { width: auto; padding: 8px 14px; font-size: 13px; }
+  .tools button.ghost { background: transparent; color: var(--ink); border-color: var(--rule); }
+  .tools button.ghost:hover { border-color: var(--ink); }
+  footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 12px; }
+  .err { color: var(--bad); font-family: var(--mono); font-size: 12px; white-space: pre-wrap; }
+  @media (max-width: 820px) { .controls { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Bridle<span>.</span></h1>
+    <p class="tagline">Your agent can pay. It can't spend you dry. Reads the vault straight from Stellar — no key, no server.</p>
+  </header>
+
+  <section class="controls">
+    <div>
+      <label for="contract">Vault contract</label>
+      <input id="contract" class="mono" value="CCNXKKZWNZWZRTAR5G3S6FWC7BWTKUKQ7Z3AEB27ZNUIAFBTPGTO46N5" />
+    </div>
+    <div>
+      <label for="network">Network</label>
+      <select id="network">
+        <option value="testnet" selected>testnet</option>
+        <option value="mainnet">mainnet</option>
+      </select>
+    </div>
+    <div>
+      <label for="reader">Reader account (simulation source)</label>
+      <input id="reader" class="mono" value="GAFNNLJYAPCIFDX2FZINYK6ZNBF326DOWA7HJCC5IERRATVAICBFY3FP" />
+    </div>
+    <div>
+      <label for="from">From ledger</label>
+      <input id="from" class="mono" value="6248492" />
+    </div>
+    <div><button id="load">Load</button></div>
+  </section>
+
+  <dl class="stats" id="stats"></dl>
+  <div class="verdict" id="verdict"><span>loading…</span></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:42px">#</th>
+        <th style="width:150px">when</th>
+        <th>agent</th>
+        <th>merchant</th>
+        <th style="width:110px;text-align:right">amount</th>
+        <th style="width:150px">receipt hash</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <div class="tools">
+    <button class="ghost" id="forge">Forge receipt #2 (rewrite amount)</button>
+    <button class="ghost" id="relink">Forge + relink every hash</button>
+    <button class="ghost" id="reset">Reset to the chain</button>
+  </div>
+
+  <footer>
+    Read-only. Amounts in XLM. The chain check here recomputes every receipt digest in your browser and
+    compares the result with the <span class="mono">chain_head</span> the contract stores on-chain.
+  </footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@stellar/stellar-sdk@17.5.0/dist/stellar-sdk.min.js"></script>
+<script>
+const SDK = window.StellarSdk;
+const PRESETS = {
+  testnet: { rpc: 'https://soroban-testnet.stellar.org', passphrase: 'Test SDF Network ; September 2015', explorer: 'https://stellar.expert/explorer/testnet' },
+  mainnet: { rpc: 'https://mainnet.sorobanrpc.com', passphrase: 'Public Global Stellar Network ; September 2015', explorer: 'https://stellar.expert/explorer/public' },
+};
+
+let state = { payments: [], head: null, forged: null };
+const el = (id) => document.getElementById(id);
+const XLM = 10_000_000n;
+
+function amount(v) {
+  const n = BigInt(v ?? 0);
+  const whole = n / XLM;
+  const frac = (n % XLM).toString().padStart(7, '0').replace(/0+$/, '');
+  return `${whole}${frac ? '.' + frac : ''}`;
+}
+function short(a, head = 4, tail = 4) {
+  return a ? `${a.slice(0, head)}…${a.slice(-tail)}` : '';
+}
+function hex(buf) {
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+function u64be(v) {
+  const out = new Uint8Array(8);
+  new DataView(out.buffer).setBigUint64(0, BigInt(v));
+  return out;
+}
+function i128be(v) {
+  let x = BigInt(v);
+  if (x < 0n) x += 1n << 128n;
+  const out = new Uint8Array(16);
+  for (let i = 15; i >= 0; i -= 1) { out[i] = Number(x & 0xffn); x >>= 8n; }
+  return out;
+}
+async function sha256(bytes) {
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+}
+function concat(parts) {
+  const total = parts.reduce((n, p) => n + p.length, 0);
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const p of parts) { out.set(p, offset); offset += p.length; }
+  return out;
+}
+async function digest(receipt) {
+  const enc = new TextEncoder();
+  return sha256(concat([
+    new Uint8Array(receipt.prevHash),
+    u64be(receipt.id),
+    u64be(receipt.ts),
+    enc.encode(receipt.agent),
+    enc.encode(receipt.merchant),
+    i128be(receipt.amount),
+    new Uint8Array(receipt.memoHash),
+  ]));
+}
+
+async function chainCheck(payments) {
+  if (!payments.length) return { ok: false, where: null, reason: 'no receipts in this ledger range' };
+  if (Number(payments[0].id) !== 1) {
+    return { ok: false, where: payments[0].id, reason: `log starts at #${payments[0].id}; lower "from ledger" to see the first receipt` };
+  }
+  let prev = new Uint8Array(32);
+  for (let i = 0; i < payments.length; i += 1) {
+    const p = payments[i];
+    if (Number(p.id) !== i + 1) return { ok: false, where: p.id, reason: 'gap in receipt ids' };
+    if (hex(p.prevHash) !== hex(prev)) return { ok: false, where: p.id, reason: 'prev_hash does not match the receipt before it' };
+    const d = await digest(p);
+    if (hex(d) !== hex(p.hash)) return { ok: false, where: p.id, reason: 'receipt digest does not match its contents' };
+    prev = d;
+  }
+  return { ok: true, head: prev, count: payments.length };
+}
+
+async function read(server, passphrase, reader, contractId, method, args = []) {
+  const account = await server.getAccount(reader);
+  const tx = new SDK.TransactionBuilder(account, { fee: SDK.BASE_FEE, networkPassphrase: passphrase })
+    .addOperation(new SDK.Contract(contractId).call(method, ...args))
+    .setTimeout(30)
+    .build();
+  const sim = await server.simulateTransaction(tx);
+  if (!SDK.rpc.Api.isSimulationSuccess(sim)) throw new Error(`${method}: simulation failed`);
+  return SDK.scValToNative(sim.result.retval);
+}
+
+async function loadEvents(server, contractId, startLedger) {
+  const out = [];
+  let cursor;
+  for (let page = 0; page < 20; page += 1) {
+    const params = { filters: [{ type: 'contract', contractIds: [contractId] }], limit: 200 };
+    if (cursor) params.cursor = cursor; else params.startLedger = startLedger;
+    const res = await server.getEvents(params);
+    out.push(...res.events);
+    if (res.events.length < 200) break;
+    cursor = res.cursor;
+  }
+  return out;
+}
+
+function renderStats(data) {
+  const stats = [
+    ['vault balance', `${amount(data.balance)} XLM`],
+    ['per payment cap', data.policy.per_tx_cap === 0n ? 'unlimited' : `${amount(data.policy.per_tx_cap)} XLM`],
+    ['window cap', data.policy.window_cap === 0n ? 'unlimited' : `${amount(data.policy.window_cap)} XLM`],
+    ['window length', `${Math.round(Number(data.policy.window_secs) / 3600)} h`],
+    ['paused', String(data.policy.paused)],
+    ['receipts', String(data.count)],
+    ['total paid', `${amount(data.total)} XLM`],
+    ['chain head', state.head ? short(hex(state.head), 6, 6) : '—'],
+  ];
+  el('stats').innerHTML = stats.map(([k, v]) => `<div class="stat"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+}
+
+function renderRows() {
+  const rows = state.payments.map((p) => `
+    <tr class="${state.forged && state.forged.has(Number(p.id)) ? 'forged' : ''}">
+      <td class="num">${p.id}</td>
+      <td class="mono">${new Date(Number(p.ts) * 1000).toISOString().slice(0, 19).replace('T', ' ')}</td>
+      <td class="mono">${short(p.agent)}</td>
+      <td class="mono">${short(p.merchant)}</td>
+      <td class="num">${amount(p.amount)}</td>
+      <td class="mono">${hex(p.hash).slice(0, 10)}…</td>
+    </tr>`);
+  el('rows').innerHTML = rows.join('') || '<tr><td colspan="6" style="color:var(--muted)">no payments in this range</td></tr>';
+}
+
+async function renderVerdict() {
+  const verdict = el('verdict');
+  const check = await chainCheck(state.payments);
+  const headMatches = check.head && state.head && hex(check.head) === hex(state.head);
+  if (check.ok && headMatches) {
+    verdict.className = 'verdict ok';
+    verdict.innerHTML = `<strong>Verified</strong><span>${check.count} receipts recomputed · head matches the contract · ${hex(check.head).slice(0, 24)}…</span>`;
+  } else if (check.ok && !headMatches) {
+    verdict.className = 'verdict bad';
+    verdict.innerHTML = `<strong>Forged chain</strong><span>links recomputed, but head ${hex(check.head).slice(0, 16)}… ≠ on-chain ${hex(state.head).slice(0, 16)}…</span>`;
+  } else {
+    verdict.className = 'verdict bad';
+    verdict.innerHTML = `<strong>Chain broken at #${check.where}</strong><span>${check.reason}</span>`;
+  }
+}
+
+async function load() {
+  const network = el('network').value;
+  const preset = PRESETS[network];
+  const contractId = el('contract').value.trim();
+  const reader = el('reader').value.trim();
+  const startLedger = Number(el('from').value) || 1;
+  const server = new SDK.rpc.Server(preset.rpc);
+  el('verdict').className = 'verdict';
+  el('verdict').innerHTML = '<span>reading the vault…</span>';
+  try {
+    const policy = await read(server, preset.passphrase, reader, contractId, 'policy');
+    const [count, total, head, balance] = await Promise.all([
+      read(server, preset.passphrase, reader, contractId, 'receipt_count'),
+      read(server, preset.passphrase, reader, contractId, 'total_spent'),
+      read(server, preset.passphrase, reader, contractId, 'chain_head'),
+      read(server, preset.passphrase, reader, policy.token, 'balance', [SDK.nativeToScVal(contractId, { type: 'address' })]),
+    ]);
+    state.head = head;
+    const events = await loadEvents(server, contractId, startLedger);
+    state.payments = events
+      .filter((e) => e.topic.length >= 3 && SDK.scValToNative(e.topic[1]) === 'pay')
+      .map((e) => {
+        const [id, ts, merchant, value, memoHash, prevHash, hash] = SDK.scValToNative(e.value);
+        return { id, ts, merchant, amount: value, memoHash, prevHash, hash, agent: SDK.scValToNative(e.topic[2]), txHash: e.txHash };
+      });
+    state.forged = null;
+    renderStats({ policy, count, total, balance });
+    renderRows();
+    await renderVerdict();
+  } catch (err) {
+    el('verdict').className = 'verdict bad';
+    el('verdict').innerHTML = `<strong>Could not read</strong><span class="err">${err.message}</span>`;
+    console.error(err);
+  }
+}
+
+// --- forgery demos: mutate only the local copy of the log ------------------
+el('forge').onclick = async () => {
+  if (!state.payments.length) return;
+  const copy = state.payments.map((p) => ({ ...p }));
+  copy[1] = { ...copy[1], amount: BigInt(copy[1].amount) + 50n * XLM };
+  state.payments = copy;
+  state.forged = new Set([2]);
+  renderRows();
+  await renderVerdict();
+};
+el('relink').onclick = async () => {
+  if (!state.payments.length) return;
+  const copy = state.payments.map((p) => ({ ...p }));
+  copy[1] = { ...copy[1], amount: BigInt(copy[1].amount) + 50n * XLM };
+  let prev = new Uint8Array(copy[0].hash);
+  for (let i = 1; i < copy.length; i += 1) {
+    copy[i] = { ...copy[i], prevHash: prev };
+    copy[i].hash = await digest(copy[i]);
+    prev = copy[i].hash;
+  }
+  state.payments = copy;
+  state.forged = new Set([2]);
+  renderRows();
+  await renderVerdict();
+};
+el('reset').onclick = load;
+el('load').onclick = load;
+load();
+</script>
+</body>
+</html>

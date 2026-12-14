@@ -1,0 +1,15 @@
+[package]
+name = "bridle"
+version = "0.1.0"
+edition = "2021"
+description = "Bridle — spend-policy vault for Stellar agents, with a tamper-evident receipt chain"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+soroban-sdk = "30.0.0"
+
+[dev-dependencies]
+soroban-sdk = { version = "30.0.0", features = ["testutils"] }

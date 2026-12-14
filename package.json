@@ -1,0 +1,21 @@
+{
+  "name": "bridle",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Bridle — a spend-policy vault for Stellar agents, with a tamper-evident receipt chain",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "bin": {
+    "bridle": "./cli/bridle.mjs"
+  },
+  "scripts": {
+    "test": "cargo test --workspace",
+    "deploy": "node scripts/deploy-testnet.mjs",
+    "demo": "sh scripts/demo-testnet.sh"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "network": "testnet",
+  "contractId": "CCNXKKZWNZWZRTAR5G3S6FWC7BWTKUKQ7Z3AEB27ZNUIAFBTPGTO46N5",
+  "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "wasmHash": "af04755726ac5272ab3c15b10ae16286f4ef1a98e3d71a91737622abf8e280b0",
+  "uploadTx": "2bcec7d8643a5f9f64e04893dcab94faea79fa24c06881306e9e844f84a436e5",
+  "uploadLedger": 6248492,
+  "deployTx": "d00ee36eeecdc02a0883768a1d8faac878ffd780715680dd914cb6189ac0c021",
+  "deployLedger": 6248493,
+  "owner": "GAFNNLJYAPCIFDX2FZINYK6ZNBF326DOWA7HJCC5IERRATVAICBFY3FP",
+  "deployedAt": "2026-12-14T16:35:18.475Z",
+  "constructor": {
+    "perTxCap": "5 XLM",
+    "windowCap": "20 XLM",
+    "windowSecs": 86400
+  }
+}
