@@ -53,6 +53,7 @@ merchant cap can tighten it further. A refusal is a contract error, not a warnin
 | Refused: over per-tx cap | `PerTxCapExceeded (#7)` — see [docs/DEMO-LOG.md](docs/DEMO-LOG.md) |
 | State after the demo | 6 receipts, 20 XLM paid, `verify_chain = true`, head `95cf3dd6ecc02665…` |
 | Live dashboard | **https://bridle-757.pages.dev** — reads the vault, recomputes the chain in your browser |
+| DoraHacks Build | [dorahacks.io/build/54469](https://dorahacks.io/build/54469) (visible to the organizer; under review) |
 
 ![dashboard](docs/dashboard-verified.png)
 
