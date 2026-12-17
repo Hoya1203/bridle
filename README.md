@@ -52,6 +52,8 @@ merchant cap can tighten it further. A refusal is a contract error, not a warnin
 | Payment #1 | [`0b377145b0a3232adf97cf836ee0b5861c1fba8a72c11fa7025a3dd21fbc96ff`](https://stellar.expert/explorer/testnet/tx/0b377145b0a3232adf97cf836ee0b5861c1fba8a72c11fa7025a3dd21fbc96ff) |
 | Refused: over per-tx cap | `PerTxCapExceeded (#7)` — see [docs/DEMO-LOG.md](docs/DEMO-LOG.md) |
 | State after the demo | 6 receipts, 20 XLM paid, `verify_chain = true`, head `95cf3dd6ecc02665…` |
+| Re-checked live | 2026-12-17: fresh clone → `status`/`report`/`verify` all agree; one more `pay` over the cap refused with `PerTxCapExceeded (#7)` — [docs/LIVE-VERIFY.md](docs/LIVE-VERIFY.md) |
+| TTL kept alive | 2026-12-17: contract instance + wasm code extended ~90 days ([instance tx](https://stellar.expert/explorer/testnet/tx/9dfe8f45bb0ec4c572832c5dd7667f0caed94585668ddf74f9969ba98c398bf9), [code tx](https://stellar.expert/explorer/testnet/tx/1042991d7544fb6be4ed2531b9f95dcafb3d932f5597b9027e4298d3685daa90)) |
 | Live dashboard | **https://bridle-757.pages.dev** — reads the vault, recomputes the chain in your browser |
 | DoraHacks Build | [dorahacks.io/build/54469](https://dorahacks.io/build/54469) (visible to the organizer; under review) |
 
@@ -64,6 +66,9 @@ was produced by a real testnet transaction.
 ## Quick start
 
 ```bash
+# 0. one dependency (@stellar/stellar-sdk 17.5.0, pinned in package-lock.json)
+npm ci                     # or: npm install
+
 # 1. build the contract (Rust 1.89+, or `stellar contract build`)
 cargo build --release --target wasm32v1-none -p bridle
 
@@ -81,6 +86,26 @@ node scripts/tamper-demo.mjs   # why the receipt chain is worth having
 
 Requires Node 22.12+ (one dependency: `@stellar/stellar-sdk`) and a Rust toolchain with the
 `wasm32v1-none` target. Nothing else; there are no hosted services and no API keys.
+
+### Check the submitted deployment (no deploy, ~30 seconds)
+
+The vault above is live on testnet. To read it yourself instead of deploying a new one, point the
+CLI at it — `init` still generates throwaway keys (they are only the simulation source and the
+payer identity for later steps), then everything else is a read:
+
+```bash
+npm ci
+node cli/bridle.mjs init \
+  --contract CCNXKKZWNZWZRTAR5G3S6FWC7BWTKUKQ7Z3AEB27ZNUIAFBTPGTO46N5 \
+  --token    CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC \
+  --start-ledger 6248491
+node cli/bridle.mjs status     # 80 XLM in the vault, 6 receipts, caps in force
+node cli/bridle.mjs report     # every payment, rebuilt from contract events
+node cli/bridle.mjs verify     # recompute the hash chain and compare it with the on-chain head
+```
+
+Expected: `6 receipts`, `20 XLM` paid, `verify_chain true`, `head matches yes`. The same view is at
+https://bridle-757.pages.dev — paste the contract ID and press Load.
 
 ### CLI
 
@@ -167,7 +192,7 @@ contracts/bridle/     Soroban contract (spend policy, receipt chain, events) + u
 cli/                  owner/agent CLI (init, policy, deposit, allow, add-agent, pay, report, verify)
 web/                  read-only dashboard (open in a browser, no build step)
 scripts/              deploy-testnet.mjs, demo-testnet.sh, tamper-demo.mjs
-docs/                 ARCHITECTURE.md, SECURITY.md, DEMO.md, DEMO-LOG.md
+docs/                 ARCHITECTURE.md, SECURITY.md, DEMO.md, DEMO-LOG.md, LIVE-VERIFY.md
 deployments/          the testnet deployment record (public data only)
 ```
 
