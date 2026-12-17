@@ -55,6 +55,7 @@ merchant cap can tighten it further. A refusal is a contract error, not a warnin
 | Re-checked live | 2026-12-17: fresh clone → `status`/`report`/`verify` all agree; one more `pay` over the cap refused with `PerTxCapExceeded (#7)` — [docs/LIVE-VERIFY.md](docs/LIVE-VERIFY.md) |
 | TTL kept alive | 2026-12-17: contract instance + wasm code extended ~90 days ([instance tx](https://stellar.expert/explorer/testnet/tx/9dfe8f45bb0ec4c572832c5dd7667f0caed94585668ddf74f9969ba98c398bf9), [code tx](https://stellar.expert/explorer/testnet/tx/1042991d7544fb6be4ed2531b9f95dcafb3d932f5597b9027e4298d3685daa90)) |
 | Live dashboard | **https://bridle-757.pages.dev** — reads the vault, recomputes the chain in your browser |
+| Demo video | **https://youtu.be/0Rbb8Q2aw50** (2:22) — the live vault, five refusals, chain verification, a forged log caught, and a fresh-clone re-check |
 | DoraHacks Build | [dorahacks.io/build/54469](https://dorahacks.io/build/54469) (visible to the organizer; under review) |
 
 ![dashboard](docs/dashboard-verified.png)
